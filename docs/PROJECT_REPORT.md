@@ -37,8 +37,8 @@ Repository: <https://github.com/Aruneswaran-31/Netflix-AI-Watch-Spaces-Full-Stac
 | Shorts | 10 | 7 Blender open movies + 3 authored 10 s excerpts |
 | Authored timeline events | **329** | 79 trivia · 59 character · 27 glossary · 20 variation points |
 | Genres | 22 | Horror, Noir, Silent, Sci-Fi, Crime, Comedy, Drama, Cult, Animation… |
-| Local posters / backdrops | 26 / 26 | Frame-grabbed from the prints and committed, served by the API |
-| Local fallback clips | 23 | 20 s cuts from an annotated scene in each film that streams remotely |
+| Local posters / backdrops | 26 / 16 | Frame-grabbed from the prints and committed, served by the API |
+| Local fallback clips | 23 | 16 feature cuts (20 s from an annotated scene) + 7 Blender samples |
 
 Feature catalogue: *Night of the Living Dead, Nosferatu, Metropolis, The General, Sherlock Jr.,
 His Girl Friday, Charade, Detour, D.O.A., Scarlet Street, House on Haunted Hill, Carnival of
@@ -115,8 +115,9 @@ degrades to a real picture with working trivia instead of a dead stage.
 - ✅ Non-member blocked from an invite-only room; ended room rejects joins.
 - ✅ `vite build` succeeds; admin-only title editing returns 403 for others.
 - ✅ `npm run --workspace server check:media` probes every title's primary and fallback source.
-- ✅ Every seeded title serves a committed poster, backdrop and (where it streams remotely) a
-  committed fallback clip — enforced as a test, not by eye.
+- ✅ Every seeded title serves a committed poster, every feature a committed backdrop, and every
+  remotely streamed title a committed fallback clip — posters and fallbacks are enforced as a
+  test, not by eye.
 
 ---
 

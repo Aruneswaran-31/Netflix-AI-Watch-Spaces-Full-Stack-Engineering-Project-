@@ -222,7 +222,8 @@ Every title has a `videoAssetUrl`, and every full film also has a `fallbackAsset
 | --- | --- | --- |
 | The Ridge — Short, Meadow — Short, Drift | `server/public/media/*.mp4` (committed, served by the API at `/api/v1/media/…`) | — |
 | 16 public-domain features (see catalogue above) | the Internet Archive | a committed 20-second cut from an annotated scene: `server/public/media/fallbacks/<slug>-20s.mp4` |
-| Sintel, Big Buck Bunny, Elephants Dream | the Internet Archive | the matching committed 10-second clip |
+| Sintel, Big Buck Bunny | the Internet Archive | the matching committed 10-second clip |
+| Elephants Dream | the Internet Archive | a committed 10-second sample clip (generic footage, not the film) |
 | Tears of Steel, Caminandes: Llamigos, Spring, Sprite Fright | the Internet Archive | a committed 20-second clip from each film |
 
 Fallback clips are produced by `server/scripts/extract-fallbacks.js` (needs ffmpeg, skips clips that already exist), so the set is reproducible rather than a pile of hand-cut files.
