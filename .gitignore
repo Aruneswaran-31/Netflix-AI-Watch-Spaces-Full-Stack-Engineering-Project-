@@ -23,3 +23,9 @@ screenshots/*.webm
 # a third-party image host is unreachable.
 !server/public/media/posters/
 !server/public/media/posters/*.jpg
+# Billboard art is committed for the same reason.
+!server/public/media/backdrops/
+!server/public/media/backdrops/*.jpg
+# 20-second fallback cuts for the features that stream from archive.org.
+!server/public/media/fallbacks/
+!server/public/media/fallbacks/*.mp4

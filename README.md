@@ -3,6 +3,8 @@
 **AI-orchestrated social watch parties.** A full-stack MERN reference implementation of the Netflix *AI-Driven Hyper-Personalized Interactive Content & Social Watch Spaces* brief: synchronized playback, a retrieval-grounded scene co-pilot, live trivia, group votes on pre-approved narrative/localization variations, and a hybrid recommender — all backed by an authoritative realtime room runtime.
 
 > The original product brief is preserved at [docs/PROJECT_BRIEF.txt](docs/PROJECT_BRIEF.txt).
+> A full write-up of the current build — catalogue, features, challenges, measurements — is in
+> [docs/PROJECT_REPORT.md](docs/PROJECT_REPORT.md).
 
 ---
 
@@ -57,7 +59,9 @@ PORT=4100
 
 The client proxy reads the same `.env`, so `npm run dev` then serves the SPA on 5173 against the API on 4100 with no other change. If the server cannot bind its port it exits with a `port_in_use` message naming the port and the fix, rather than leaving the SPA pointed at whatever else owns that port.
 
-On first start the server seeds an idempotent demo dataset: seven open-licensed films plus three short excerpts, authored timelines (beats, characters, glossary, trivia, variation points), demo users, interactions and a scheduled room. Titles are reconciled on every start, so a database seeded before a title existed still picks it up (and keeps any timeline an admin edited).
+On first start the server seeds an idempotent demo dataset: **26 titles** — 16 public-domain feature films (22.2 hours) and 10 shorts, each with an authored timeline (329 beats, characters, glossary, trivia and variation points in total), 9 demo users, 58 interactions and a scheduled room. Titles are reconciled on every start, so a database seeded before a title existed still picks it up (and keeps any timeline an admin edited).
+
+**Feature catalogue** — *Night of the Living Dead* · *Nosferatu* · *Metropolis* · *The General* · *Sherlock Jr.* · *His Girl Friday* · *Charade* · *Detour* · *D.O.A.* · *Scarlet Street* · *House on Haunted Hill* · *Carnival of Souls* · *The Little Shop of Horrors* · *The Last Man on Earth* · *Plan 9 from Outer Space* · *The Cabinet of Dr. Caligari* — plus *Sintel*, *Big Buck Bunny*, *Elephants Dream*, *Tears of Steel*, *Caminandes: Llamigos*, *Spring*, *Sprite Fright* and three authored 10-second excerpts.
 
 ### Demo accounts
 
@@ -155,18 +159,20 @@ Run `npm test` (Jest, Node 20, embedded Mongo):
 ```
 Test Suites: 8 passed, 8 total
 Tests:       62 passed, 62 total
-Time:        25.217 s
+Time:        46.352 s
 ```
 
 Covered: state machine transitions/drift, timeline validation, grounding and refusals, REST RBAC, socket permissions and broadcast, vote tally/apply, host failover, analytics reconciliation, recommender ranking and cache invalidation. Details and manual evidence: [docs/TEST_REPORT.md](docs/TEST_REPORT.md).
 
-**Recommender evaluation** — `npm run eval:recs` on the seeded catalogue: precision@5 **0.89**, recall@5 **0.89**, 9 evaluated users, 38 interactions, 10 titles, 79 ms model build. This is a smoke-level result on a tiny authored catalogue, not a production benchmark — it dropped from 1.00 when the catalogue grew to ten titles, which is the honest signal of a small, sparse interaction matrix.
+**Recommender evaluation** — `npm run eval:recs` on the seeded catalogue: precision@5 **0.44**, recall@5 **0.44**, 9 evaluated users, 58 interactions, 26 titles, 232 ms model build. This is a smoke-level result on an authored demo catalogue, not a production benchmark: it fell from 0.89 as the catalogue grew to 26 titles while the seeded interaction matrix stayed at 58 rows. The drop is the honest signal of sparse data — the ranking pipeline itself is unchanged and covered by tests.
 
 **HTTP load test** — `npm run loadtest -- 120 12` (dashboard read path, local MongoDB, single Node process, Supertest, request logging disabled):
 
 | Requests | Concurrency | p50 | p95 | p99 | Throughput |
 | --- | --- | --- | --- | --- | --- |
-| 120 | 12 | 542 ms | 801 ms | 826 ms | 20.9 req/s |
+| 120 | 12 | 1592 ms | 2408 ms | 2559 ms | 7.2 req/s |
+
+The dashboard payload grew from 10 to 26 titles with this catalogue, and this run used a cold embedded MongoDB on a shared Windows laptop; the earlier 10-title run measured p50 542 ms. Treat both as local baselines, not capacity claims.
 
 These numbers include JWT verification and several Mongo queries per dashboard load; they are a local baseline, not a capacity claim.
 
@@ -215,14 +221,15 @@ Every title has a `videoAssetUrl`, and every full film also has a `fallbackAsset
 | Title | Primary source | Fallback |
 | --- | --- | --- |
 | The Ridge — Short, Meadow — Short, Drift | `server/public/media/*.mp4` (committed, served by the API at `/api/v1/media/…`) | — |
+| 16 public-domain features (see catalogue above) | the Internet Archive | a committed 20-second cut from an annotated scene: `server/public/media/fallbacks/<slug>-20s.mp4` |
 | Sintel, Big Buck Bunny, Elephants Dream | the Internet Archive | the matching committed 10-second clip |
 | Tears of Steel, Caminandes: Llamigos, Spring, Sprite Fright | the Internet Archive | a committed 20-second clip from each film |
 
+Fallback clips are produced by `server/scripts/extract-fallbacks.js` (needs ffmpeg, skips clips that already exist), so the set is reproducible rather than a pile of hand-cut files.
+
 Each title also has a poster frame at `server/public/media/posters/<slug>.jpg`, extracted from the film itself and committed, served from the API origin at `/api/v1/media/posters/…`. Cards, room thumbnails and the player's `poster` attribute all use it. It is a deployment fact rather than editorial content, so the seed reconciles poster and media URLs for existing titles on every boot — a database seeded before the posters existed picks them up without a wipe. These were added after the catalogue shipped `posterUrl: ''` and every card rendered a blank tile with just the title's initials.
 
-![Dashboard with poster frames](docs/evidence/dashboard-posters-cards.png)
-
-The short clips (~1 MB each) and the four 20-second movie clips (~1.3–3.4 MB each) are committed and served from the API origin, so those rooms always play — offline, behind a firewall, on any ISP. The full films need archive.org, which several networks block. The player falls back to the local clip in three cases, because a blocked or throttled host does not always raise an error:
+The short clips (~1 MB each), the four 20-second Blender clips (~1.3–3.4 MB each) and the sixteen feature fallbacks (~0.3–1.0 MB each, 9 MB in total) are committed and served from the API origin, so those rooms always play — offline, behind a firewall, on any ISP. The full films need archive.org, which several networks block. The player falls back to the local clip in three cases, because a blocked or throttled host does not always raise an error:
 
 1. the stream errors (`onError`),
 2. it delivers no metadata within 8 seconds, or
@@ -252,5 +259,6 @@ A `404 {"message":"Endpoint not found"}` there means you are talking to a differ
 - The full films stream from archive.org. Networks that block it get the bundled sample clip instead (10 or 20 seconds), so the picture is not the full film there (the timeline-driven features are unaffected).
 - Room clocks and timers are process-local (single instance).
 - The co-pilot’s default provider is a deterministic grounded synthesizer; an LLM key is optional and only rephrases retrieved evidence.
-- The recommender is deliberately small and transparent; its leave-one-out score reflects a 10-title demo catalogue with 38 seeded interactions.
+- The recommender is deliberately small and transparent; its leave-one-out score reflects a 26-title demo catalogue with 58 seeded interactions, which is far too sparse to read as a quality signal.
+- The 16 features stream from archive.org; only their 20-second fallback clips are committed, so a blocked network shows a scene from the film rather than the whole film.
 - Admin role changes are not restricted from demoting the last admin — a production deployment should add that guard.

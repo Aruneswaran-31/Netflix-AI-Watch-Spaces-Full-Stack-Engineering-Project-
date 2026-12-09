@@ -1,57 +1,54 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
-import { formatTime, relativeTime } from '../lib/format';
-import { Poster } from '../components/TitleCard';
+import { relativeTime } from '../lib/format';
+import Billboard from '../components/Billboard';
+import MediaCard, { MediaRow, MediaRowSkeleton } from '../components/MediaCard';
 
-function Stat({ value, label }) {
-  return (
-    <div className="kpi">
-      <div className="kpi-value">{value}</div>
-      <div className="kpi-label">{label}</div>
-    </div>
-  );
-}
+const ROWS = [
+  { title: 'Horror & thrillers', subtitle: 'Things that go bump in the dark', match: ['Horror', 'Thriller', 'Mystery'] },
+  { title: 'Film noir', subtitle: 'Rain, cigarettes and bad decisions', match: ['Noir', 'Crime'] },
+  { title: 'The silent era', subtitle: 'Restored public-domain prints', match: ['Silent', 'Classic'] },
+  { title: 'Sci-fi & fantasy', subtitle: 'Robots, vampires and other futures', match: ['Sci-Fi', 'Fantasy'] },
+  { title: 'Open-source animation', subtitle: 'Blender Studio and friends', match: ['Animation', 'Family', 'Comedy'] },
+];
 
-function RoomRow({ room }) {
-  return (
-    <Link className="room-row" to={`/watch/${room.id}`}>
-      <div className="room-thumb">
-        {room.title?.posterUrl ? <img src={room.title.posterUrl} alt="" /> : null}
-      </div>
-      <div className="room-row-main">
-        <div className="name">{room.name}</div>
-        <div className="meta">
-          {room.title?.name || 'Unknown title'} · {room.participantCount ?? room.participantIds?.length} in room
-          {room.status === 'live' ? ' · playing' : ' · waiting to start'}
-        </div>
-      </div>
-      {room.live ? (
-        <span className="badge badge-red">
-          <span className="dot dot-live" /> Live
-        </span>
-      ) : (
-        <span className="badge">Scheduled</span>
-      )}
-      <span className="faint" aria-hidden="true">
-        →
-      </span>
-    </Link>
-  );
+/** Preference order for the billboard: the strongest key art first. */
+const BILLBOARD_ORDER = [
+  'night-of-the-living-dead',
+  'metropolis',
+  'charade',
+  'nosferatu',
+  'the-general',
+  'his-girl-friday',
+  'carnival-of-souls',
+  'the-cabinet-of-dr-caligari',
+];
+
+export function pickBillboard(titles = []) {
+  const long = titles.filter((title) => title.durationSeconds > 1800);
+  for (const slug of BILLBOARD_ORDER) {
+    const match = long.find((title) => title.slug === slug);
+    if (match) return match;
+  }
+  return long.find((title) => title.featured) || long[0] || titles[0];
 }
 
 export default function Dashboard() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [data, setData] = useState(null);
+  const [titles, setTitles] = useState([]);
   const [error, setError] = useState('');
 
   useEffect(() => {
     let cancelled = false;
-    api('/dashboard')
-      .then((payload) => {
-        if (!cancelled) setData(payload);
+    Promise.all([api('/dashboard'), api('/titles')])
+      .then(([dashboard, catalogue]) => {
+        if (cancelled) return;
+        setData(dashboard);
+        setTitles(catalogue.titles || []);
       })
       .catch((requestError) => {
         if (!cancelled) setError(requestError.message);
@@ -60,6 +57,24 @@ export default function Dashboard() {
       cancelled = true;
     };
   }, []);
+
+  const featured = useMemo(() => pickBillboard(titles), [titles]);
+
+  const byGenre = useMemo(() => {
+    return ROWS.map((row) => ({
+      ...row,
+      items: titles.filter((title) => (title.genres || []).some((genre) => row.match.includes(genre))),
+    })).filter((row) => row.items.length >= 3);
+  }, [titles]);
+
+  const newest = useMemo(
+    () => [...titles].filter((title) => title.durationSeconds > 1800).sort((a, b) => b.year - a.year).slice(0, 10),
+    [titles]
+  );
+
+  const openRoom = (title) => {
+    navigate(`/browse?title=${title.id}`);
+  };
 
   if (error) {
     return (
@@ -76,139 +91,114 @@ export default function Dashboard() {
     );
   }
 
-  if (!data) {
-    return (
-      <div className="page-loading">
-        <div className="spinner" />
-        <span>Loading your rooms and rail…</span>
-      </div>
-    );
-  }
-
+  const loading = !data;
   const firstName = user?.displayName?.split(' ')[0] || 'there';
-  const rooms = [...data.activeRooms, ...data.upcomingRooms];
+  const rooms = data ? [...data.activeRooms, ...data.upcomingRooms] : [];
 
   return (
-    <div className="page">
-      <header className="page-head">
-        <div>
-          <div className="eyebrow">Your evening</div>
-          <h1>Hi {firstName}, who are you watching with?</h1>
-          <p className="sub">
-            Rooms stay in sync to the second. The co-pilot only knows what has played.
-          </p>
-        </div>
-        <div className="head-actions">
-          <Link className="btn btn-ghost" to="/browse">
-            Join with a code
-          </Link>
-          <Link className="btn btn-primary" to="/browse">
-            Host a watch space
-          </Link>
-        </div>
-      </header>
+    <div className="browse-page">
+      <Billboard title={featured} eyebrow="Featured on WatchSpaces" onPlay={openRoom} />
 
-      <div className="kpis">
-        <Stat value={data.stats.titlesWatched} label="Titles watched" />
-        <Stat value={`${data.stats.hoursWatched}h`} label="Hours in rooms" />
-        <Stat value={data.stats.aiQuestionsAsked} label="Co-pilot questions" />
-        <Stat value={data.stats.sessionsHosted} label="Spaces hosted" />
+      <div className="rails">
+        {loading && <MediaRowSkeleton />}
+
+        {!loading && data.recentlyWatched.length > 0 && (
+          <MediaRow
+            title={`Welcome back, ${firstName}`}
+            subtitle="Pick up where your last room left off"
+            action={
+              <Link className="rail-link" to="/browse">
+                Browse all films
+              </Link>
+            }
+          >
+            {data.recentlyWatched.map((entry) => (
+              <MediaCard
+                key={`${entry.title?.id}-${entry.lastWatchedAt}`}
+                item={entry.title}
+                progress={entry.completionRatio || 0}
+                to={entry.watchSpaceId ? `/watch/${entry.watchSpaceId}` : '/browse'}
+                caption={`${Math.round((entry.completionRatio || 0) * 100)}% watched · ${relativeTime(
+                  entry.lastWatchedAt
+                )}`}
+                badge={entry.watchSpaceId ? 'REJOIN' : undefined}
+              />
+            ))}
+          </MediaRow>
+        )}
+
+        {!loading && rooms.length > 0 && (
+          <MediaRow
+            title="Your watch spaces"
+            subtitle="Live rooms stay in sync to the second"
+            action={
+              <Link className="rail-link" to="/browse">
+                Start another →
+              </Link>
+            }
+          >
+            {rooms.map((room) => (
+              <MediaCard
+                key={room.id}
+                item={room.title}
+                to={`/watch/${room.id}`}
+                badge={room.live ? 'LIVE' : 'SCHEDULED'}
+                caption={`${room.name} · ${
+                  room.participantCount ?? room.participantIds?.length ?? 1
+                } in room`}
+              />
+            ))}
+          </MediaRow>
+        )}
+
+        {!loading && data.recommendations.length > 0 && (
+          <MediaRow title="Top picks for you" subtitle="Hybrid content + collaborative, with reasons">
+            {data.recommendations.map((rec, index) => (
+              <MediaCard
+                key={rec.titleId}
+                item={rec.title}
+                rank={index + 1}
+                to={`/browse?title=${rec.titleId}`}
+                caption={rec.reasons?.[0]}
+              />
+            ))}
+          </MediaRow>
+        )}
+
+        {newest.length > 0 && (
+          <MediaRow title="New on WatchSpaces" subtitle="Freshly added to the catalogue">
+            {newest.map((title, index) => (
+              <MediaCard key={title.id} item={title} rank={index + 1} to={`/browse?title=${title.id}`} />
+            ))}
+          </MediaRow>
+        )}
+
+        {byGenre.map((row) => (
+          <MediaRow key={row.title} title={row.title} subtitle={row.subtitle}>
+            {row.items.slice(0, 12).map((title) => (
+              <MediaCard
+                key={title.id}
+                item={title}
+                to={`/browse?title=${title.id}`}
+                caption={(title.genres || []).slice(0, 2).join(' · ')}
+              />
+            ))}
+          </MediaRow>
+        ))}
       </div>
 
-      <section className="section">
-        <div className="section-head">
-          <h2>Your rooms</h2>
-          <Link className="link" to="/browse">
-            Start another →
-          </Link>
+      <footer className="page-foot">
+        <div className="foot-stats">
+          <span>{data?.stats.titlesWatched ?? 0} titles watched</span>
+          <span>{data?.stats.hoursWatched ?? 0}h in rooms</span>
+          <span>{data?.stats.aiQuestionsAsked ?? 0} co-pilot questions</span>
+          <span>{data?.stats.sessionsHosted ?? 0} spaces hosted</span>
         </div>
-        {rooms.length ? (
-          <div className="room-list">
-            {rooms.map((room) => (
-              <RoomRow key={room.id} room={room} />
-            ))}
-          </div>
-        ) : (
-          <div className="empty">
-            No rooms yet. <Link to="/browse">Pick a film and host the first one →</Link>
-          </div>
-        )}
-      </section>
-
-      <section className="section">
-        <div className="section-head">
-          <h2>For you</h2>
-          <span className="faint" style={{ fontSize: 12 }}>
-            Hybrid content + collaborative · explains itself
-          </span>
-        </div>
-        {data.recommendations.length ? (
-          <div className="rail">
-            {data.recommendations.map((rec) => (
-              <article className="title-card" key={rec.titleId}>
-                <Poster
-                  title={rec.title}
-                  badges={
-                    <span className="badge badge-red">{Math.round(rec.score * 100)}% fit</span>
-                  }
-                />
-                <div className="title-body">
-                  <div className="title-name">{rec.title?.name}</div>
-                  <div className="title-meta">
-                    {rec.title?.year} · {formatTime(rec.title?.durationSeconds)}
-                  </div>
-                  <p className="reason">{rec.reasons[0]}</p>
-                  <div className="score-bar" aria-hidden="true">
-                    <span style={{ width: `${Math.min(100, Math.round(rec.score * 100))}%` }} />
-                  </div>
-                  <div className="title-actions">
-                    <Link className="btn btn-sm btn-ghost" to={`/browse?title=${rec.titleId}`}>
-                      Open
-                    </Link>
-                  </div>
-                </div>
-              </article>
-            ))}
-          </div>
-        ) : (
-          <div className="empty">Watch a title to start your personalised rail.</div>
-        )}
-      </section>
-
-      <section className="section">
-        <div className="section-head">
-          <h2>Continue watching</h2>
-        </div>
-        {data.recentlyWatched.length ? (
-          <div className="room-list">
-            {data.recentlyWatched.map((entry) => (
-              <Link
-                key={`${entry.title?.id}-${entry.lastWatchedAt}`}
-                className="room-row"
-                to={entry.watchSpaceId ? `/watch/${entry.watchSpaceId}` : '/browse'}
-              >
-                <div className="room-thumb">
-                  {entry.title?.posterUrl ? <img src={entry.title.posterUrl} alt="" /> : null}
-                </div>
-                <div className="room-row-main">
-                  <div className="name">{entry.title?.name}</div>
-                  <div className="meta">
-                    {Math.round((entry.completionRatio || 0) * 100)}% watched ·{' '}
-                    {relativeTime(entry.lastWatchedAt)}
-                    {entry.rating ? ` · ${entry.rating}★` : ''}
-                  </div>
-                  <div className="score-bar" style={{ marginTop: 6, maxWidth: 240 }}>
-                    <span style={{ width: `${Math.round((entry.completionRatio || 0) * 100)}%` }} />
-                  </div>
-                </div>
-                <span className="badge">{entry.watchSpaceId ? 'Rejoin' : 'Details'}</span>
-              </Link>
-            ))}
-          </div>
-        ) : (
-          <div className="empty">Nothing watched yet — your history will appear here.</div>
-        )}
-      </section>
+        <p>
+          Every film here is public domain or openly licensed. Scenes, trivia and character notes
+          are authored per title, which is what the co-pilot answers from.
+        </p>
+      </footer>
     </div>
   );
 }

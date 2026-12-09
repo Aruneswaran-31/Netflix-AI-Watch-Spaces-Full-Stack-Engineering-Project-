@@ -60,8 +60,12 @@ const titleSchema = new mongoose.Schema(
     // offline demo). Kept short on purpose so it always loads.
     fallbackAssetUrl: { type: String, default: '' },
     posterUrl: { type: String, default: '' },
+    // 16:9 key art for rows and the billboard; falls back to the poster.
+    backdropUrl: { type: String, default: '' },
     accentColor: { type: String, default: '#e50914' },
     license: { type: String, default: '' },
+    // Drives the billboard and the "Featured" rail.
+    featured: { type: Boolean, default: false },
     timeline: { type: [timelineEventSchema], default: [] },
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
   },
@@ -87,7 +91,9 @@ titleSchema.methods.toPublic = function toPublic() {
     videoAssetUrl: this.videoAssetUrl,
     fallbackAssetUrl: this.fallbackAssetUrl,
     posterUrl: this.posterUrl,
+    backdropUrl: this.backdropUrl || this.posterUrl,
     accentColor: this.accentColor,
+    featured: Boolean(this.featured),
     license: this.license,
     timelineCount: this.timeline?.length || 0,
   };

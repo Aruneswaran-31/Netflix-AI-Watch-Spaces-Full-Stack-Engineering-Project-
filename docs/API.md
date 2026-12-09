@@ -87,7 +87,7 @@ Returns `{ user: { id, displayName, role } }` or `404`. Used to invite by email.
 
 ### `GET /titles?q=&genre=`
 
-Up to 60 titles, sorted by name. Each item is the public title shape (`id`, `name`, `slug`, `year`, `synopsis`, `durationSeconds`, `genres`, `videoAssetUrl`, `posterUrl`, `accentColor`, `license`, `timelineCount`).
+Up to 60 titles, sorted by name. Each item is the public title shape (`id`, `name`, `slug`, `year`, `synopsis`, `durationSeconds`, `genres`, `videoAssetUrl`, `fallbackAssetUrl`, `posterUrl`, `backdropUrl`, `accentColor`, `featured`, `license`, `timelineCount`).
 
 ### `GET /titles/:titleId`
 

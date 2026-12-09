@@ -1,18 +1,24 @@
-{"ts":"2026-11-06T16:05:47.683Z","level":"info","scope":"seed","event":"seed_complete","users":9,"titles":10,"titlesCreated":0,"interactionsCreated":0,"demoRoom":"NX-DEMO"}
-{"ts":"2026-11-06T16:05:47.845Z","level":"info","scope":"recommender","event":"model_built","items":10,"interactions":38,"precisionAt5":0.8889,"buildMs":55}
+
+> @watchspaces/server@1.0.0 eval:recs
+> node scripts/eval-recommendations.js
+
+{"ts":"2026-12-09T08:21:35.614Z","level":"warn","scope":"db","event":"embedded_mongo_started","uri":"mongodb://127.0.0.1:27077/","dbPath":"C:\\Users\\Arune\\OneDrive\\Desktop\\Netflix AI Watch Spaces — Full-Stack Engineering Project (Java Spring Boot  MERN  Python FastAPI-Django)\\server\\.mongo","note":"Set MONGODB_URI to use a managed MongoDB instance instead."}
+{"ts":"2026-12-09T08:21:35.815Z","level":"info","scope":"db","event":"mongo_connected","database":"watchspaces","embedded":true}
+{"ts":"2026-12-09T08:21:38.128Z","level":"info","scope":"seed","event":"seed_complete","users":9,"titles":26,"titlesCreated":0,"interactionsCreated":0,"demoRoom":"NX-DEMO"}
+{"ts":"2026-12-09T08:21:38.775Z","level":"info","scope":"recommender","event":"model_built","items":26,"interactions":58,"precisionAt5":0.4444,"buildMs":232}
 {
-  "evaluatedAt": "2026-11-06T16:05:47.855Z",
+  "evaluatedAt": "2026-12-09T08:21:38.796Z",
   "method": "hybrid-content-cf",
   "weights": {
     "content": 0.6,
     "collaborative": 0.35,
     "popularity": 0.05
   },
-  "catalogueItems": 10,
-  "interactions": 38,
+  "catalogueItems": 26,
+  "interactions": 58,
   "users": 9,
   "evaluatedUsers": 9,
-  "precisionAt5": 0.8889,
-  "recallAt5": 0.8889,
-  "buildMs": 55
+  "precisionAt5": 0.4444,
+  "recallAt5": 0.4444,
+  "buildMs": 232
 }

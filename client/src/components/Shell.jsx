@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../lib/auth';
 
@@ -13,6 +14,15 @@ function initials(name = '') {
 export default function Shell() {
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
+  const [solid, setSolid] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setSolid(window.scrollY > 24);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   const handleSignOut = async () => {
     await signOut();
@@ -21,74 +31,73 @@ export default function Shell() {
 
   return (
     <div className="shell">
-      <aside className="sidebar">
-        <div className="brand">
-          <div className="brand-mark">W</div>
-          <div>
-            <div className="brand-name">
-              Watch<span>Spaces</span>
-            </div>
-            <span className="brand-tag">AI watch parties</span>
-          </div>
-        </div>
+      <header className={`topbar ${solid ? 'topbar-solid' : ''}`}>
+        <div className="topbar-inner">
+          <NavLink to="/" className="brand" aria-label="WatchSpaces home">
+            <span className="brand-mark">W</span>
+            <span className="brand-word">
+              WATCH<span>SPACES</span>
+            </span>
+          </NavLink>
 
-        <nav className="nav" aria-label="Main">
-          <NavLink
-            to="/"
-            end
-            aria-label="Home"
-            className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
-          >
-            <span className="nav-icon" aria-hidden="true">
-              ⌂
-            </span>
-            <span>Home</span>
-          </NavLink>
-          <NavLink
-            to="/browse"
-            aria-label="Browse"
-            className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
-          >
-            <span className="nav-icon" aria-hidden="true">
-              ▤
-            </span>
-            <span>Browse</span>
-          </NavLink>
-          {user?.role === 'admin' && (
-            <NavLink
-              to="/admin"
-              aria-label="Admin"
-              className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
-            >
-              <span className="nav-icon" aria-hidden="true">
-                ⚙
-              </span>
-              <span>Admin</span>
+          <nav className="topnav" aria-label="Main">
+            <NavLink to="/" end className={({ isActive }) => `topnav-link ${isActive ? 'active' : ''}`}>
+              Home
             </NavLink>
-          )}
-        </nav>
+            <NavLink
+              to="/browse"
+              className={({ isActive }) => `topnav-link ${isActive ? 'active' : ''}`}
+            >
+              Films
+            </NavLink>
+            <NavLink
+              to="/browse?genre=Noir"
+              className={() => 'topnav-link'}
+            >
+              Noir
+            </NavLink>
+            {user?.role === 'admin' && (
+              <NavLink
+                to="/admin"
+                className={({ isActive }) => `topnav-link ${isActive ? 'active' : ''}`}
+              >
+                Studio
+              </NavLink>
+            )}
+          </nav>
 
-        <div className="sidebar-foot">
-          <div className="user-chip">
-            <div className="avatar">{initials(user?.displayName) || '?'}</div>
-            <div className="user-meta">
-              <div className="user-name">{user?.displayName}</div>
-              <div className="user-role">{user?.role}</div>
-            </div>
+          <div className="topbar-right">
+            <NavLink className="topnav-link ghost" to="/browse">
+              <span aria-hidden="true">⌕</span> Search
+            </NavLink>
+            <button
+              type="button"
+              className="avatar-btn"
+              onClick={() => setMenuOpen((open) => !open)}
+              aria-expanded={menuOpen}
+              aria-label="Account menu"
+            >
+              <span className="avatar">{initials(user?.displayName) || '?'}</span>
+            </button>
+            {menuOpen && (
+              <div className="account-menu" onMouseLeave={() => setMenuOpen(false)}>
+                <div className="account-head">
+                  <span className="avatar">{initials(user?.displayName) || '?'}</span>
+                  <div>
+                    <div className="account-name">{user?.displayName}</div>
+                    <div className="account-role">{user?.role}</div>
+                  </div>
+                </div>
+                <button type="button" className="account-action" onClick={handleSignOut}>
+                  Sign out of WatchSpaces
+                </button>
+              </div>
+            )}
           </div>
-          <button
-            type="button"
-            className="btn btn-quiet btn-sm"
-            onClick={handleSignOut}
-            aria-label="Sign out"
-          >
-            <span>Sign out</span>
-            <span aria-hidden="true">→</span>
-          </button>
         </div>
-      </aside>
+      </header>
 
-      <main className="main">
+      <main className="main main-top">
         <Outlet />
       </main>
     </div>

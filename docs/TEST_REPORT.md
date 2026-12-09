@@ -1,6 +1,6 @@
 # Test and verification report
 
-Run on 6 November 2026, Node 22 (Windows 11), MongoDB 7 in-memory for tests. Raw output is committed alongside this report:
+Run on 9 December 2026, Node 20.20 (Windows 11), MongoDB 7 in-memory for tests, against the 26-title catalogue. Raw output is committed alongside this report:
 
 - [jest.log](evidence/jest.log) — full unit/integration suite
 - [loadtest.log](evidence/loadtest.log) — dashboard load test
@@ -15,7 +15,7 @@ cd server && npm test
 ```
 Test Suites: 8 passed, 8 total
 Tests:       62 passed, 62 total
-Time:        25.217 s
+Time:        46.352 s
 ```
 
 | Suite | What it proves |
@@ -27,7 +27,7 @@ Time:        25.217 s
 | `api.rbac.test.js` (15) | Register/login/refresh/logout, duplicate-account conflict, viewer cannot create a room or open a vote, non-host cannot moderate or end, private rooms hide from non-members, invite codes join correctly, ballots are unique per user, vote tally and winner application, admin-only title editing, 401/403/422 shapes. |
 | `analytics.test.js` (2) | Event-log aggregation, peak-concurrency computation, reconciliation against denormalised counters, observed duration and the live-playback position. |
 | `recommendations.test.js` (5) | Hybrid scoring uses content + collaborative + popularity, unseen titles outrank already-watched ones, reasons are produced, cold-start users still get a sensible rail, and precision@5 computes correctly on a synthetic case. |
-| `media.test.js` (6) | The committed sample clips are served with a `video/mp4` content type, Range requests answer `206` with a `Content-Range` (the browser needs this to seek), unknown assets `404`, every local media reference in the seed resolves to a file that exists, every title has a locally served JPEG poster over 4 kB, and every full film carries a local fallback. Added after real defects: the app streamed every title from a third-party host and playback died outright on networks that block it, and the catalogue shipped `posterUrl: ''` so every card rendered a blank tile. |
+| `media.test.js` (6) | The committed sample clips are served with a `video/mp4` content type, Range requests answer `206` with a `Content-Range` (the browser needs this to seek), unknown assets `404`, every local media reference in the seed resolves to a file that exists, every title has a locally served JPEG poster over 4 kB, and every full film carries a local fallback — all 16 features now point at a committed 20-second cut. Added after real defects: the app streamed every title from a third-party host and playback died outright on networks that block it, and the catalogue shipped `posterUrl: ''` so every card rendered a blank tile. |
 
 The suite runs against a real Express app (Supertest) and a real MongoDB (`mongodb-memory-server`), not mocks, so routing, JWT auth, Mongoose queries and Socket.io all execute.
 
@@ -62,10 +62,12 @@ Driven in a Chromium session against the Vite client and the real API, signed in
 | Metric | Value |
 | --- | --- |
 | Requests | 120 (100% `200`) |
-| Throughput | 20.9 req/s |
-| p50 | 542 ms |
-| p95 | 801 ms |
-| p99 | 826 ms |
+| Throughput | 7.2 req/s |
+| p50 | 1592 ms |
+| p95 | 2408 ms |
+| p99 | 2559 ms |
+
+This run follows the catalogue growth from 10 to 26 titles (the dashboard rail now serialises 26 titles) and used a cold embedded MongoDB; the previous run on 10 titles measured p50 542 ms / 20.9 req/s.
 
 This is a single Node process on a developer laptop with `mongodb-memory-server`-free but local MongoDB, and each dashboard request performs several aggregate queries. It is a regression baseline, not a capacity claim. The realtime path is push-based and does not poll; sync pings are opt-in to detect large drift.
 
@@ -80,16 +82,16 @@ This is a single Node process on a developer laptop with `mongodb-memory-server`
 `npm run eval:recs` — leave-one-out over the seeded interaction history:
 
 ```json
-{ "catalogueItems": 10, "interactions": 38, "users": 9, "evaluatedUsers": 9,
-  "precisionAt5": 0.8889, "recallAt5": 0.8889, "buildMs": 55 }
+{ "catalogueItems": 26, "interactions": 58, "users": 9, "evaluatedUsers": 9,
+  "precisionAt5": 0.4444, "recallAt5": 0.4444, "buildMs": 232 }
 ```
 
-Eight of nine held-out interactions come back in the top five across a ten-title catalogue. The score was 1.00 on the earlier six-title catalogue; the drop is the honest cost of a sparse interaction matrix, not a regression — it is a correctness check of the ranking pipeline, not evidence of production quality. The same number is surfaced in the admin panel.
+Four of nine held-out interactions come back in the top five across a 26-title catalogue. The score was 1.00 on the six-title catalogue and 0.89 on ten; the fall tracks the interaction matrix (58 rows) not keeping up with 26 titles, not a change in the ranking pipeline — it is a correctness check, not evidence of production quality. The same number is surfaced in the admin panel.
 
 ## 4. Known limitations
 
-- Playback is coordinated, not DRM-protected. The client plays openly licensed MP4s (Sintel, Big Buck Bunny, Elephants Dream, Tears of Steel, Caminandes: Llamigos, Spring, Sprite Fright) and committed short excerpts served by the API; a production Netflix integration would need their player SDK and licence handshake, which is out of scope for a public demo.
-- The full films stream from archive.org, which some ISPs block. The player then falls back to a committed sample clip (10 or 20 seconds, badge shown), so the timeline features keep working but the picture is not the full film.
+- Playback is coordinated, not DRM-protected. The client plays 16 public-domain features, seven Blender open movies and three committed short excerpts; a production Netflix integration would need their player SDK and licence handshake, which is out of scope for a public demo.
+- The features stream from archive.org, which some ISPs block. The player then falls back to a committed 20-second cut from an annotated scene (badge shown), so the timeline features keep working but the picture is not the full film.
 - Socket.io runs in a single process. Horizontal scaling needs the Redis adapter and a shared room clock store; the runtime is isolated in `roomRuntime.js` so that swap is contained.
 - The grounded retriever is an in-process lexical/index hybrid over the authored timeline, sized for a curated catalogue. Larger catalogues want a vector store behind the same `retrieve()` interface.
 - The recommender's collaborative signal is thin at demo scale; it is blended with content and popularity and evaluated offline rather than A/B tested.

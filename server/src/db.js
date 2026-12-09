@@ -49,6 +49,9 @@ async function startMemoryMongo() {
       instance: {
         dbPath,
         storageEngine: 'wiredTiger',
+        // The library default is 10 s, which a cold start on a slow Windows disk
+        // misses often enough to look like a broken checkout.
+        launchTimeout: Number(process.env.MONGO_LAUNCH_TIMEOUT_MS) || 60000,
         ...(config.isTest ? {} : { port: config.memoryMongoPort }),
       },
       binary: { version: process.env.MONGOMS_VERSION || '7.0.24' },

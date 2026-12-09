@@ -8,6 +8,14 @@ export function formatTime(totalSeconds) {
   return hours ? `${hours}:${mm}:${ss}` : `${mm}:${ss}`;
 }
 
+export function formatRuntime(totalSeconds) {
+  const total = Math.max(0, Math.floor(Number(totalSeconds) || 0));
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.round((total % 3600) / 60);
+  if (!hours) return `${Math.max(1, minutes)}m`;
+  return minutes ? `${hours}h ${minutes}m` : `${hours}h`;
+}
+
 export function relativeTime(value) {
   if (!value) return '';
   const then = new Date(value).getTime();

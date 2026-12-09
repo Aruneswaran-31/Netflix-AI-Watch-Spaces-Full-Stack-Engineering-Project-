@@ -1440,7 +1440,12 @@ const SPRITE_TIMELINE = [
   },
 ];
 
+// Public-domain feature films (45–122 minutes), added from probed archive.org
+// streams with timelines authored against sampled frames.
+const FEATURE_TITLES = [...require('./features1'), ...require('./features2')];
+
 const TITLES = [
+  ...FEATURE_TITLES,
   {
     name: 'Sintel',
     slug: 'sintel',
@@ -1683,6 +1688,27 @@ const DEMO_USERS = [
 // Ordered chronologically per user: the last entry is each user's held-out
 // interaction for the offline precision@5 evaluation.
 const DEMO_INTERACTIONS = [
+  { key: 'admin', slug: 'metropolis', rating: 5, completed: true },
+  { key: 'admin', slug: 'charade', rating: 4, completed: true },
+  { key: 'host', slug: 'night-of-the-living-dead', rating: 5, completed: true },
+  { key: 'host', slug: 'his-girl-friday', rating: 4, completed: true },
+  { key: 'viewer', slug: 'carnival-of-souls', rating: 4, completed: true },
+  { key: 'viewer', slug: 'the-general', rating: 5, completed: true },
+  { key: 'maya', slug: 'nosferatu', rating: 4, completed: true },
+  { key: 'maya', slug: 'caligari', rating: 5, completed: true },
+  { key: 'dev', slug: 'plan-9', rating: 3, completed: true },
+  { key: 'dev', slug: 'little-shop-of-horrors', rating: 4, completed: true },
+  { key: 'priya', slug: 'charade', rating: 5, completed: true },
+  { key: 'priya', slug: 'his-girl-friday', rating: 4, completed: true },
+  { key: 'jonas', slug: 'metropolis', rating: 5, completed: true },
+  { key: 'jonas', slug: 'nosferatu', rating: 3, completed: false, ratio: 0.55 },
+  { key: 'leah', slug: 'house-on-haunted-hill', rating: 4, completed: true },
+  { key: 'leah', slug: 'scarlet-street', rating: 4, completed: true },
+  { key: 'admin', slug: 'detour', rating: 4, completed: true },
+  { key: 'host', slug: 'doa', rating: 4, completed: true },
+  { key: 'viewer', slug: 'last-man-on-earth', rating: 3, completed: false, ratio: 0.4 },
+  { key: 'maya', slug: 'sherlock-jr', rating: 5, completed: true },
+
   { key: 'admin', slug: 'elephants-dream', rating: 4, completed: true },
   { key: 'admin', slug: 'sintel', rating: 5, completed: true },
   { key: 'admin', slug: 'the-ridge-short', rating: 5, completed: true },

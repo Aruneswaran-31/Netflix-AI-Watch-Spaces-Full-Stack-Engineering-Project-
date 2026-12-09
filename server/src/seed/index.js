@@ -63,6 +63,8 @@ async function seedTitles({ refreshTimelines = false } = {}) {
     } else {
       title.set({
         posterUrl: definition.posterUrl,
+        backdropUrl: definition.backdropUrl || definition.posterUrl,
+        featured: Boolean(definition.featured),
         videoAssetUrl: definition.videoAssetUrl,
         fallbackAssetUrl: definition.fallbackAssetUrl,
         durationSeconds: definition.durationSeconds,

@@ -5,6 +5,7 @@ import App from './App';
 import { AuthProvider } from './lib/auth';
 import { ToastProvider } from './components/Toast';
 import './styles.css';
+import './streaming.css';
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
